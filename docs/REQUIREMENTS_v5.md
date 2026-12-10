@@ -246,6 +246,9 @@ Numbers are the code's.
   `--facts_cpu_timeout=N`, is killed, however long the wall clock has left; stderr says `facts:
   TIMEOUT after N seconds of CPU`, then on the next line the wall-clock time it took, and the exit
   code is 2. The time is the run's own process's, all its threads together, and not its children's.
+  On Windows the limit is user-mode time, and the kernel looks at it only every few seconds, so a
+  run may go on several seconds past it (a 1-second limit ended a loop after 6.9 seconds in CI,
+  2026-12-10).
 - **SX-4** *(since v5)* `--facts_timeout=N` and `--facts_cpu_timeout=N` each take a positive whole
   number of seconds. Anything else is refused: stderr says so, nothing runs, and the exit code is 2. *From the agent's
   table, which the owner did not change, 2026-11-14.*

@@ -122,7 +122,8 @@ the run loop does not test the report format (REQ1/SHAPE-2); nothing checks that
   output and says nothing.
 - **Process edge.** Two limits (REQ5/SX-2, REQ5/SX-6): 10 seconds of CPU time, or
   `--facts_cpu_timeout=N`, set in the child as `RLIMIT_CPU` with soft equal to hard, so the kernel
-  ends it with `SIGKILL` and no core (on Windows, a job object's per-process user-mode time); and
+  ends it with `SIGKILL` and no core (on Windows, a job object's per-process user-mode time, which the kernel looks at only every few
+  seconds: a 1-second limit took 6.9 seconds in CI); and
   60 seconds of wall-clock time, or `--facts_timeout=N`. The parent reads the child's CPU time
   from `wait4` (`GetProcessTimes` on Windows) and says it on the line after a timeout. On POSIX the parent sleeps until
   the child ends or an alarm rings, with both signals blocked except while it sleeps, so it
