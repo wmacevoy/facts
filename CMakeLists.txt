@@ -169,7 +169,7 @@ if(FACTS_BUILD_TESTS)
   facts_expect(testfacts_find_c_none  testfacts_find_c 2 "facts: no facts were checked")
   # REQ2/CK-5: a reserved argument facts does not know.
   facts_expect(testfacts_c_reserved   testfacts_c 2 "facts: unknown option --facts_inclde=Out" --facts_inclde=Out)
-  # REQ1/SX-1, REQ1/SX-2, REQ2/CK-3: a crash and a hang are reported, with exit code 2.
+  # REQ1/SX-1, REQ5/SX-2, REQ5/SX-6, REQ2/CK-3: a crash and a hang are reported, with exit code 2.
   facts_expect(testfacts_bad_c_fine   testfacts_bad_c 0 "1 (100.0%) truths and 0 (0.0%) fictions checked.")
   if(WIN32)
     facts_expect(testfacts_bad_c_crash testfacts_bad_c 2 "facts: child crashed" --facts_include=Crashes)
@@ -178,4 +178,6 @@ if(FACTS_BUILD_TESTS)
   endif()
   facts_expect(testfacts_bad_c_sleeps testfacts_bad_c 2 "facts: TIMEOUT after 1 seconds" --facts_timeout=1 --facts_include=Sleeps)
   facts_expect(testfacts_bad_c_spins  testfacts_bad_c 2 "facts: TIMEOUT after 1 seconds" --facts_timeout=1 --facts_include=Spins)
+  facts_expect(testfacts_bad_c_cpu    testfacts_bad_c 2 "facts: TIMEOUT after 1 seconds of CPU" --facts_cpu_timeout=1 --facts_timeout=30 --facts_include=Spins)
+  facts_expect(testfacts_bad_c_cpu_sleeps testfacts_bad_c 2 "facts: it used 0." --facts_cpu_timeout=1 --facts_timeout=2 --facts_include=Sleeps)
 endif()

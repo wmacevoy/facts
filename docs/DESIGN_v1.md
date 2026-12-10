@@ -110,7 +110,7 @@ the run loop does not test the report format (REQ1/SHAPE-2); nothing checks that
 - `facts.cpp` includes `facts.c`, so C++ users compile one file and the C core has C linkage —
   REQ1/WR-1, REQ1/PK-1.
 - Safe execution runs the program again, not just `fork`, because Windows has no fork and a fresh
-  process is the same on both — REQ1/SX-1, REQ1/SX-2.
+  process is the same on both — REQ1/SX-1, REQ5/SX-2.
 - The JUnit report redirects the process's own stdout and stderr to files, because the group's
   output must appear inside its case — REQ1/JU-1.
 - `FactsRegisterAll` is a weak symbol, so the shared library links with no user code and a
@@ -120,7 +120,11 @@ the run loop does not test the report format (REQ1/SHAPE-2); nothing checks that
 
 - **Reports.** A report that fails to open its temporary files writes the case with no captured
   output and says nothing.
-- **Process edge.** Timeout 10 seconds, or `--facts_timeout=N`. On POSIX the parent sleeps until
+- **Process edge.** Two limits (REQ5/SX-2, REQ5/SX-6): 10 seconds of CPU time, or
+  `--facts_cpu_timeout=N`, set in the child as `RLIMIT_CPU` with soft equal to hard, so the kernel
+  ends it with `SIGKILL` and no core (on Windows, a job object's per-process user-mode time); and
+  60 seconds of wall-clock time, or `--facts_timeout=N`. The parent reads the child's CPU time
+  from `wait4` (`GetProcessTimes` on Windows) and says it on the line after a timeout. On POSIX the parent sleeps until
   the child ends or an alarm rings, with both signals blocked except while it sleeps, so it
   neither polls nor misses one. If the parent is told to stop, it kills the child, restores the
   signal's old handling, and raises the signal again, so it ends the way the sender meant
@@ -212,7 +216,7 @@ review by someone who did not share the author's assumptions.
   program built with an older `facts.h` calls `FactsMain`, so if it is linked to this shared
   library its own `--facts` switch is refused until it is rebuilt. Rejected: reserving only
   `--facts_` (the owner said `--fact*`). Source: the owner, 2026-11-14.
-- **Exit code 2 means "no result to trust"** — REQ2/CK-3, REQ2/CK-5, REQ2/SX-4 — an unknown
+- **Exit code 2 means "no result to trust"** — REQ2/CK-3, REQ2/CK-5, REQ5/SX-4 — an unknown
   reserved option, a refused timeout, and a run that checked no fact join crash and timeout,
   so a CI job with a typo no longer passes. The count of facts decides, not the count of
   groups: a group with no `FACT` in it checks nothing. Source: the owner, 2026-11-14; the code's
@@ -224,7 +228,7 @@ review by someone who did not share the author's assumptions.
 - **Find is read before the other options** — REQ1/RG-3 — so an include or exclude applies to
   what find registered wherever it is written; and "the first include" is remembered, not read
   off an empty list. Source: queue #5.
-- **The parent waits on signals, not on a clock** — REQ1/SX-2 — it used to look once a second, so
+- **The parent waits on signals, not on a clock** — REQ5/SX-2 — it used to look once a second, so
   every run cost a second. Rejected: looking every 10 ms (still polling; the owner asked for
   the clean version); having the child set its own alarm (a group that uses `alarm` would
   cancel its own timeout). The parent installs handlers for `SIGCHLD` and `SIGALRM` only while

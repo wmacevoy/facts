@@ -1,4 +1,4 @@
-/* REQ1/SX-1, REQ1/SX-2: groups that end a run abnormally.  Each is excluded
+/* REQ1/SX-1, REQ5/SX-2: groups that end a run abnormally.  Each is excluded
    by its declaration, so the check runs exactly one at a time by name. */
 #include <signal.h>
 #include <stdlib.h>

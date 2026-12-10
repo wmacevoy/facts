@@ -121,7 +121,9 @@ FACTS(AboutTable) {
   `FACT(f<A, B>() == 1)` does not compile. Parenthesize it: `FACT((f<A, B>()) == 1)`.
 - **A footnote is streamed,** so one with a comparison in it needs parentheses:
   `FACT(x == 2, (a < b))`.
-- **`--facts_timeout=N` is for the whole run** (10 seconds by default). Raise it for a long one.
+- **The timeouts are for the whole run:** `--facts_cpu_timeout=N` (10 seconds of CPU by default)
+  for a loop, and `--facts_timeout=N` (60 seconds of wall-clock time) for a wait. Raise the CPU
+  one for a long computation, the wall-clock one for a long wait.
 - **Parenthesize a shift on the left:** `FACT((x << 1) == 4)`.
 - **Compare pointers with `nullptr`,** not `0`.
 - **`FACT(a = b)` does not compile.** That is deliberate.
@@ -143,7 +145,8 @@ FACTS(AboutTable) {
 ./check --facts_find your.cpp other.cpp \;   # register the groups those files declare
 ./check --facts_plain                    # no color codes
 ./check --facts_junit                    # JUnit XML on stdout
-./check --facts_timeout=60               # default is 10 seconds for the whole run
+./check --facts_cpu_timeout=30           # CPU time for the whole run; default 10 seconds
+./check --facts_timeout=120              # wall-clock time for the whole run; default 60 seconds
 ./check --facts_unsafe                   # run in this process: needed under a debugger
 ./check --facts_help
 ```

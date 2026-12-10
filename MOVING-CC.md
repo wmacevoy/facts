@@ -191,8 +191,11 @@ Passing proves little about a rewrite of tests. Do both:
 
 ## Time
 
-`--facts_timeout=N` is for the whole run, 10 seconds unless you say otherwise; there is no timeout
-per group. A suite with real sockets or long loops may need more: `./test_queue --facts_timeout=60`.
+The two timeouts are for the whole run; there is none per group. `--facts_cpu_timeout=N` limits CPU
+time, 10 seconds unless you say otherwise, and catches a loop however busy the machine is;
+`--facts_timeout=N` limits wall-clock time, 60 seconds, and catches a wait that never ends. A suite
+with long loops may need more CPU, `./test_queue --facts_cpu_timeout=30`; one with real sockets
+that wait a long time, more wall clock, `./test_queue --facts_timeout=120`.
 
 ## Not yet
 

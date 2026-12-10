@@ -27,7 +27,8 @@ same change (SE1/W11). Principle IDs such as `SE1/A3` are defined in `vendor/se1
   its requirement.
 - **Seeing one fire:** change `facts check started` in `src/facts.c` and run it; add the word
   `testcase` to a comment outside the `edge-junit` section and run it (SE1/T3).
-- **Time:** about 6 seconds; two of them are the timeout cases waiting out their one second each.
+- **Time:** about 10 seconds; most of it is the timeout cases waiting out their one or two seconds
+  each, of the wall clock or of CPU.
 - **Not in the check:** install layout, Debian, Alpine, Homebrew, Windows, and the VS Code
   extension build run only in CI (`.github/workflows/c-cpp.yml`).
 - **On Windows** CI runs `ctest`, not this script. Its cases are in `CMakeLists.txt`, each an
@@ -55,7 +56,7 @@ Constraints the code cannot show.
 - **The version number lives in six files.** `PACKAGING.md` lists them under *Versioning*.
 - **`vendor/se1/` and `AGENTS.md` are copies of the guide; do not edit them.** Local rules go
   here, and this file wins where they disagree.
-- **A change in a requirement's meaning is a new version** (`docs/REQUIREMENTS_v5.md` next). Cite
+- **A change in a requirement's meaning is a new version** (`docs/REQUIREMENTS_v6.md` next). Cite
   a requirement by the version that last changed it: `REQ1/WR-2`, `REQ2/CK-3`.
 
 ## Where things are
@@ -63,14 +64,14 @@ Constraints the code cannot show.
 | AGENTS.md says                 | In this repository                                    |
 | ------------------------------ | ----------------------------------------------------- |
 | the repository guide           | `CONTRIBUTING.md` (this file)                         |
-| the requirements               | `docs/REQUIREMENTS_v4.md`                             |
+| the requirements               | `docs/REQUIREMENTS_v5.md`                             |
 | the design                     | `docs/DESIGN_v1.md`                                   |
 | the queue                      | `docs/QUEUE.md`                                       |
 | findings                       | `docs/FINDINGS.md`                                    |
 | the check command              | `make check`; success prints `facts: all checks passed` |
 | the handoff check              | `./se --post`, run by a `SessionStart` hook in `.claude/settings.json` at startup, resume, and compaction |
-| `Non-goals`, `Scope decisions` | sections of `docs/REQUIREMENTS_v4.md`                 |
-| the glossary                   | the first section of `docs/REQUIREMENTS_v4.md`        |
+| `Non-goals`, `Scope decisions` | sections of `docs/REQUIREMENTS_v5.md`                 |
+| the glossary                   | the first section of `docs/REQUIREMENTS_v5.md`        |
 
 - **The guide:** `vendor/se1/`, copied on 2026-11-14 from a local checkout at `v1.7-4-g98c4756`:
   release v1.7 plus four unreleased commits, which add the draft of SE1/D14 that the fundamental

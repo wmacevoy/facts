@@ -72,7 +72,8 @@ FACTS_MAIN                     /* main() that checks the facts */
 ./check --facts_find your.c other.c \;   # register the groups those files declare
 ./check --facts_plain                    # no color codes
 ./check --facts_junit                    # JUnit XML on stdout
-./check --facts_timeout=60               # default is 10 seconds for the whole run
+./check --facts_cpu_timeout=30           # CPU time for the whole run; default 10 seconds
+./check --facts_timeout=120              # wall-clock time for the whole run; default 60 seconds
 ./check --facts_unsafe                   # run in this process: needed under a debugger
 ./check --facts_help
 ```

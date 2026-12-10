@@ -83,10 +83,13 @@ for lang in c cpp; do
   exits 2 $tif --facts --facts_inclde=Out
   says  "facts: unknown option --facts_inclde=Out (--facts_help lists the options)" $tif --facts --facts_inclde=Out
 
-  # REQ2/SX-4 a timeout that is not a positive number of seconds is refused.
+  # REQ5/SX-4 a timeout, of either clock, that is not a positive number of seconds is refused.
   exits 2 $t --facts_timeout=abc
   says  "facts: --facts_timeout needs a positive number of seconds, not 'abc'" $t --facts_timeout=abc
   exits 2 $t --facts_timeout=0
+  exits 2 $t --facts_cpu_timeout=abc
+  says  "facts: --facts_cpu_timeout needs a positive number of seconds, not 'abc'" $t --facts_cpu_timeout=abc
+  exits 2 $t --facts_cpu_timeout=0
 
   # REQ1/RG-3 include starts from nothing and adds what matches; exclude removes what matches.
   says  "test/testfacts.$lang 17: Err facts check started"      $t --facts_plain '--facts_include=*Err'
@@ -199,11 +202,21 @@ exits 2 $bad --facts_include=Crashes
 says  "facts: child killed by signal 11 (SIGSEGV)" $bad --facts_include=Crashes
 exits 2 $bad --facts_include=Aborts
 says  "facts: child killed by signal 6 (SIGABRT)" $bad --facts_include=Aborts
-# REQ1/SX-2 a run still going at its timeout is killed, asleep or busy, and stderr says so.
+# REQ5/SX-2 a run still going at its wall-clock timeout is killed, asleep or busy, and stderr
+# says so, and how much CPU it used meanwhile.
 exits 2 $bad --facts_timeout=1 --facts_include=Sleeps
 says  "facts: TIMEOUT after 1 seconds" $bad --facts_timeout=1 --facts_include=Sleeps
 exits 2 $bad --facts_timeout=1 --facts_include=Spins
 says  "facts: TIMEOUT after 1 seconds" $bad --facts_timeout=1 --facts_include=Spins
+($bad --facts_timeout=1 --facts_include=Sleeps 2>&1 || true) | grep -qx "facts: it used 0\.[0-9] seconds of CPU in that time" ||
+  { echo "FAIL: a sleeping run's timeout did not say it used under a second of CPU"; fail=1; }
+# REQ5/SX-6 a run that uses its CPU limit is killed, though the wall clock has time left, and
+# stderr says so, and how long it took; one that sleeps uses none, and the wall clock ends it.
+exits 2 $bad --facts_cpu_timeout=1 --facts_timeout=30 --facts_include=Spins
+says  "facts: TIMEOUT after 1 seconds of CPU" $bad --facts_cpu_timeout=1 --facts_timeout=30 --facts_include=Spins
+($bad --facts_cpu_timeout=1 --facts_timeout=30 --facts_include=Spins 2>&1 || true) | grep -qx "facts: it took [0-9]*\.[0-9] seconds of wall-clock time" ||
+  { echo "FAIL: a CPU timeout did not say the wall-clock time it took"; fail=1; }
+says  "facts: TIMEOUT after 2 seconds" $bad --facts_cpu_timeout=1 --facts_timeout=2 --facts_include=Sleeps
 # REQ3/SX-5 a signal sent to the parent alone (kill, a stop button, a cancelled job) also ends
 # the run it was supervising: the child is gone, and the parent ends by that same signal.
 # SIGINT takes the same path but cannot be tried here: a shell starts a background job with
@@ -226,7 +239,7 @@ for sig in TERM HUP; do
   [ -n "$child" ] || { echo "FAIL: the child never wrote $pidfile"; fail=1; }
 done
 
-# REQ1/SX-2 safe execution does not wait when there is nothing to wait for: twenty short runs
+# REQ5/SX-2 safe execution does not wait when there is nothing to wait for: twenty short runs
 # in well under the twenty seconds they took when the parent looked once a second.
 start=$(date +%s)
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do $bad >/dev/null 2>&1; done

@@ -164,7 +164,8 @@ default is to check all registered facts
     --facts_junit                 emit JUnit XML to stdout
     --facts_plain                 disable ANSI colors
     --facts_unsafe                run directly (skip fork/exec wrapper)
-    --facts_timeout=N             timeout in seconds (default 10)
+    --facts_timeout=N             timeout in wall-clock seconds (default 60)
+    --facts_cpu_timeout=N         timeout in seconds of CPU time (default 10)
 ```
 
 Exit code:
@@ -180,7 +181,7 @@ Arguments beginning `--fact` are reserved: a misspelled one, such as `--facts_in
 By default, facts fork/exec's itself as a child process before running tests. This provides:
 
 - **Crash isolation** — segfaults, aborts, and other signals in tests are caught and reported cleanly instead of crashing your terminal.
-- **Timeout** — tests that hang are killed after 10 seconds (configurable with `--facts_timeout=N`).
+- **Timeout** — tests that loop are killed after 10 seconds of CPU time (`--facts_cpu_timeout=N`), which a busy machine hardly changes; tests that wait forever, using no CPU, after 60 seconds of wall-clock time (`--facts_timeout=N`). The line after `facts: TIMEOUT` gives the time by the other clock, so a loop, a stuck wait and a busy machine can be told apart.
 - **Niceness** — the child process runs at lower priority (`nice 10`) so runaway tests don't starve your system.
 
 Pass `--facts_unsafe` to skip the wrapper and run tests directly in the current process. A debugger needs it, and the `(gdb) run` line printed with a fiction includes it.
