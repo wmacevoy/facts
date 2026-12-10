@@ -30,4 +30,4 @@ package() {
 
 # Update after creating release tarball:
 #   sha512sum v2.5.0.tar.gz
-sha512sums="ad06b717c0e8c8654bf4dd1bb8814f6d89d24ae31f5cfdfb4317826e700831e65bfb7c0d677843d43fb2df39079c5db161d5c07022a8d2b7fff44357c7eeab5c  libfacts-2.4.1.tar.gz"
+sha512sums="da1804146186ca1ac6d48a1e6a9fd42fcc9d10f97d064ce0e51891736bad1f655820560ea705540b2e95c3f0d3f91665ab5581aa4524fb98c56a03e5e8fbd018  libfacts-2.5.0.tar.gz"

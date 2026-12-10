@@ -4,7 +4,7 @@ class Facts < Formula
   url "https://github.com/wmacevoy/facts/archive/refs/tags/v2.5.0.tar.gz"
   # Update sha256 after creating the release tarball:
   #   shasum -a 256 v2.5.0.tar.gz
-  sha256 "a38ab929c6f9984c04bbc2df24d94735dea99fd42981f3bf297d4376b6d9e19a"
+  sha256 "82e6cfa43dd379a8152fddbb92bbd213b6cce6b6de804a284b7395de7328bcb1"
   license "MIT"
 
   depends_on "cmake" => :build
