@@ -153,6 +153,10 @@ or in a static initializer. A true fact passes there and is counted, but a false
 instead of printing.
 Call such a helper only from a group.
 
+Safe execution only exists once the run is going. A crash before that, in `main` or in a static
+initializer, has nothing to report it: the program dies with no line from facts. Its exit code is
+still not 0, so a caller that looks at it sees the bad launch: `./test_queue || echo FAIL`.
+
 Do not keep a file-wide pointer of your own named `facts`: that is the name of facts' namespace
 (`facts::pm`), and `static Facts *facts;` does not compile.
 
