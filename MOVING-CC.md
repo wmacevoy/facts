@@ -5,8 +5,8 @@ function, a `CHECK(x)` macro, a `failures` counter, a `main` that returns 1) to 
 losing or weakening a check. For writing new facts see [QUICKREF-CC.md](QUICKREF-CC.md).
 
 It comes from moving 37 hand-built tests (about 1,100 checks) in a C++ networking project to
-facts, on 2026-11-17 (issue #6). Every example here was compiled and run with facts 2.4.0, gcc 12.
-Through 2.3.0 several of these steps were harder; where that matters, it says so.
+facts, on 2026-11-17 (issue #6). Every example here was compiled and run with facts 2.5.0, gcc 12
+and clang 14. Through 2.3.0 several of these steps were harder; where that matters, it says so.
 
 ## Build
 
@@ -25,14 +25,16 @@ c++ -std=c++11 -g $(pkg-config --cflags facts++) -o test_queue test_queue.cpp $(
 | ------ | ----- |
 | `check("what", ok)`: print and count, go on | `FACT_CHECK(ok, "what")`: the note prints only when false, as the `FAIL` line did |
 | `check(what, ok, got)` | `FACT_CHECK(ok, (what) << ": " << (got))` |
-| `CHECK(x)` that returned or exited | `FACT(x)`: ends the group |
+| `CHECK(x)` that exited, or returned from the test function itself | `FACT(x)`: ends the group |
+| `CHECK(x)` in a helper, that returned from the helper | `FACT_BY_RETURN(x)`: ends the helper, and the test goes on |
 | `CHECK(x)` that went on | `FACT_CHECK(x)` |
 | `void test_foo()` called from `main` | `FACTS(Foo) { ... }`, registered in the same order in `FACTS_REGISTER_ALL` |
 | a `main` that was the whole test | one `FACTS(Name)` group |
 | the tail that counted failures, printed PASS or FAIL, and returned 1 | delete it: the exit code is 0, 1, or 2 (no result to trust) |
 
-Keep each check's kind. A check that went on becomes `FACT_CHECK`, even where `FACT` would read
-better: changing which checks run after a failure is a different change, made later on purpose.
+Keep each check's kind. A check that went on becomes `FACT_CHECK`, and one that left only its helper
+`FACT_BY_RETURN`, even where `FACT` would read better: changing which checks run after a failure is
+a different change, made later on purpose.
 
 ## An example
 
@@ -86,8 +88,7 @@ FACTS(Pop) {
   Queue q;
   q.push(1); q.push(2);
   FACT(q.pop() == 1);
-  FACT(q.pop() == 2);
-  FACT(q.items.empty());
+  FACT(q.pop() == 2 && q.items.empty());
 }
 
 FACTS_REGISTER_ALL() {
@@ -97,6 +98,9 @@ FACTS_REGISTER_ALL() {
 
 FACTS_MAIN
 ```
+
+Each check became one fact with the same condition, so the last one keeps its `&&`. Splitting it is
+a later step: see *`&&` conditions*.
 
 `Queue::MAX` is a `static const size_t` declared in the class and never defined outside it.
 Through 2.3.0 a fact comparing it compiled and then failed to link; from 2.4.0 it links.
@@ -110,7 +114,14 @@ value. The run catches it where it called the group, and the next group runs. `F
   is still counted and printed.
 - A `FACT` in a destructor or a `noexcept` function ends the program: gcc warns "'throw' will
   always call 'terminate'". Use `FACT_CHECK` there.
-- `FACT_BY_RETURN` leaves only the function it is in, as `FACT` did through 2.3.0.
+- A `FACT` on a `std::thread` the test starts ends the program too: nothing on that thread catches
+  the fiction, so the groups after it do not run and the exit code is 2 (with safe execution, the
+  default). Use `FACT_CHECK` or `FACT_BY_RETURN` there. Let one thread check at a time, since facts
+  takes no lock, and join it before the group ends, or its facts can end up in another group.
+- `FACT_BY_RETURN` leaves only the function it is in, as `FACT` did through 2.3.0. It does not
+  compile in a helper that returns a value: write `if (!FACT_CHECK(x)) return value;` there.
+- Built without exceptions (`-fno-exceptions`), `FACT` is `FACT_BY_RETURN`, so none of the above
+  that depends on the throw applies.
 
 ## Checks in helpers and methods
 
@@ -137,6 +148,11 @@ struct ExpectsSmall : Listener {
 };
 ```
 
+Outside a run `FactsCurrent()` is `NULL`: in your own `main`, before or after the facts are checked,
+or in a static initializer. A true fact passes there and is counted, but a false one crashes
+instead of printing.
+Call such a helper only from a group.
+
 Do not keep a file-wide pointer of your own named `facts`: that is the name of facts' namespace
 (`facts::pm`), and `static Facts *facts;` does not compile.
 
@@ -156,16 +172,17 @@ Through 2.3.0 such a comparison did not compile, and the move put it in parenthe
 ## Commas and notes
 
 - **A comma in a template argument splits the macro's arguments.** `std::make_pair<int, int>(0, 10)`
-  inside a fact does not compile. Parentheses around the whole condition fix it, but then it
-  prints only `{0}`. Better, name the value first:
-  `auto want = std::make_pair<int, int>(0, 10); FACT_CHECK(range == want);`
+  inside a fact does not compile. Put parentheses around that side of the comparison, and the
+  values still print: `FACT_CHECK(range == (std::make_pair<int, int>(0, 10)))`. Around the whole
+  condition they fix it too, but then it prints only `{0}`.
 - **A note is streamed,** so one with a comparison or `?:` in it needs parentheses:
   `FACT_CHECK(how == 0, (how == 1 ? "fast" : "slow"))`.
 
 ## `&&` conditions
 
-`FACT(a == 1 && b == 2)` works, but a fiction prints only `{0}`. Split it so the fiction says
-which part was false:
+`FACT(a == 1 && b == 2)` works, but a fiction prints no values. Once the comparison in *Show that
+nothing was lost* is done, split it so the fiction says which part was false. In the example,
+`FACT(q.pop() == 2 && q.items.empty())` becomes `FACT(q.pop() == 2); FACT(q.items.empty());`.
 
 - With `FACT` the split is always safe: the first fiction ends the group, so the second half
   never runs where `&&` would have skipped it.
@@ -183,11 +200,11 @@ Passing proves little about a rewrite of tests. Do both:
 
 1. **Compare the conditions.** List the old checks' conditions and the new facts', in order, and
    compare them, ignoring added parentheses. Each old check should appear once, with the same
-   condition, and the same kind (goes on, or stops).
-2. **Make one fact false in each file** (`FACT(!(q.pop() == 1))`) and see a fiction and exit code
-   1. Do it once inside a helper too, and check that a line after the helper's call does not run.
-   A fact that only runs on a failure path (`FACT_CHECK(false, "never settled")`) will not go red
-   that way: pick another.
+   condition, and the same kind (goes on, leaves its helper, or stops).
+2. **Make one fact false in each file** (`FACT(!(q.pop() == 1))`) and see a fiction and
+   exit code 1. Do it once inside a helper too, and check that a line after the helper's call does
+   not run if the fact is a `FACT` (built with exceptions), and does if it is a `FACT_BY_RETURN`. A
+   fact that only runs on a failure path (`FACT_CHECK(false, "never settled")`) will not go red that way: pick another.
 
 ## Time
 
